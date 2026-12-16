@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "filecraft"
+dynamic = ["version"]
+description = "Atomic file operations toolkit for LLM agents — cross-platform atomic writes, encoding-safe edits, path hardening"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Oaklight", email = "oaklight@gmx.com" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["ruff==0.15.20", "ty==0.0.54", "complexipy==5.6.1", "build>=1.2.2.post1", "twine>=6.1.0", "pytest>=7.0.0"]
+reader = ["pypdf>=4.0.0"]
+reader_image = ["Pillow>=10.0.0"]
+reader_plus = ["pdfplumber>=0.10.0"]
+toolregistry = ["toolregistry>=0.21.0"]
+
+[project.urls]
+Repository = "https://github.com/Oaklight/filecraft"
+Issues = "https://github.com/Oaklight/filecraft/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+filecraft = ["py.typed"]
+
+[tool.setuptools.dynamic]
+version = { attr = "filecraft.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ty.src]
+include = ["src", "tests"]
+
+[tool.ty.rules]
+unresolved-import = "ignore"
+invalid-assignment = "ignore"
+unresolved-attribute = "warn"
+
+[tool.complexipy]
+paths = ["src/filecraft"]
+max-complexity-allowed = 20
