@@ -12,10 +12,22 @@ import re
 from pathlib import Path
 from typing import Annotated, TypedDict
 
-from toolregistry import ToolTag
-from toolregistry.parameter_models import Doc
-
-from ._metadata import tool_metadata
+try:  # noqa: E402
+    from toolregistry import ToolTag
+    from toolregistry import tool_metadata  # type: ignore[attr-defined]
+except ImportError:  # standalone without toolregistry
+    from enum import Enum
+    class _Tag(str, Enum):
+        FILE_SYSTEM = "file_system"
+        DESTRUCTIVE = "destructive"
+        READ_ONLY = "read_only"
+        NETWORK = "network"
+        PRIVILEGED = "privileged"
+    ToolTag = _Tag  # type: ignore[assignment]
+    def tool_metadata(*_a, **_kw):  # type: ignore[no-redef]
+        def _decorator(fn):
+            return fn
+        return _decorator
 from .gitignore import GitIgnoreFilter
 
 #: Shown in each tool's ``inputSchema`` so a model knows the filter is a

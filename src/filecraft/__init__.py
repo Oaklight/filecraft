@@ -6,6 +6,6 @@ from .file_search import FileSearch
 from .gitignore import GitIgnoreFilter
 from .path_info import PathInfo
 
-__version__ = "0.1.0"
+__version__ = "0.13.0"
 
 __all__ = ["FileOps", "FileReader", "FileSearch", "GitIgnoreFilter", "PathInfo", "__version__"]

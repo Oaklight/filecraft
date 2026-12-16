@@ -1,0 +1,51 @@
+# Changelog
+
+All notable changes to **filecraft** are documented here. This file is derived from
+
+`toolregistry-hub`'s changelog for the file-tool lineage; hub-only entries are omitted.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+
+## [Unreleased]
+
+### Changed
+
+- See hub `toolregistry-hub` changelog for in-flight file-tool work (vendored from hub).
+
+
+## Lineage
+
+
+`filecraft` was split from `toolregistry-hub` at hub `v0.13.0`.
+
+File-tool history before the split lives in `toolregistry-hub`:
+
+`docs_en/docs/changelog.md` (and `docs_zh`), starting with:
+
+
+- **v0.4.x–0.5.x**: `FileSystem` / `FileOps` legacy surface, `FileReader` multi-format, `FileSearch` discovery, `PathInfo` metadata.
+
+- **v0.6.0–0.8.x**: Digest-based `FileOps` read/edit/write, `FileSearch` `.gitignore` support, typed result annotations, MCP output schemas.
+
+- **v0.9.x–0.11.x**: Execution hints, hot-reload removal, vendored httpclient updates.
+
+- **v0.12.x–0.13.0**: Tool preset launcher, preset-driven registration, atomic write / encoding / path hardening (PR #291).
+
+
+The initial `filecraft` release carries hub's `v0.13.0` version number to preserve
+
+the lineage for downstream consumers that pin on `filecraft>=0.13.0`.
+
+
+## [0.13.0] - 2026-12-16
+
+
+### Added
+
+- Initial standalone release, split from `toolregistry-hub` v0.13.0.
+
+- Modules: `file_ops`, `file_reader`, `file_search`, `path_info`, `gitignore`.
+
+- Optional `filecraft[toolregistry]` adapter; zero required runtime deps at import time.
+
