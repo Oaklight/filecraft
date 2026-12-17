@@ -18,6 +18,13 @@ reader = ["pypdf>=4.0.0"]
 reader_image = ["Pillow>=10.0.0"]
 reader_plus = ["pdfplumber>=0.10.0"]
 toolregistry = ["toolregistry>=0.21.0"]
+server = ["toolregistry>=0.21.0", "toolregistry-server>=0.9.0"]
+server_openapi = ["filecraft[server]", "toolregistry-server[gateway]>=0.9.0"]
+server_mcp = ["filecraft[server]", "toolregistry-server[mcp]>=0.9.0"]
+server_all = ["filecraft[server_openapi]", "filecraft[server_mcp]"]
+
+[project.scripts]
+filecraft-server = "filecraft.server:main"
 
 [project.urls]
 Repository = "https://github.com/Oaklight/filecraft"

@@ -66,4 +66,4 @@ USER appuser
 EXPOSE 8000
 EXPOSE 8001
 
-CMD ["filecraft", "openapi", "--host=0.0.0.0", "--port=8000", "--admin-port=8001"]
+CMD ["filecraft-server", "openapi", "--host=0.0.0.0", "--port=8000"]

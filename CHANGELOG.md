@@ -38,10 +38,13 @@ The initial `filecraft` release carries hub's `v0.13.0` version number to preser
 the lineage for downstream consumers that pin on `filecraft>=0.13.0`.
 
 
-## [0.13.0] - 2026-12-16
+## [0.13.0] - 2026-12-17
 
 
 ### Added
+
+- Optional server layer (`filecraft[server]`): `src/filecraft/server.py` exposes FileOps/FileReader/FileSearch/PathInfo over OpenAPI/MCP via `toolregistry-server` with `filecraft-server` CLI and `FilecraftApp`.
+- Standalone `Dockerfile` now runs `filecraft-server openapi` with the `[server]` extra.
 
 - Initial standalone release, split from `toolregistry-hub` v0.13.0.
 

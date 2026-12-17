@@ -11,21 +11,28 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 try:
-    from toolregistry import ToolTag
-    from toolregistry import tool_metadata  # type: ignore[attr-defined]
+    from toolregistry import (
+        ToolTag,
+        tool_metadata,  # type: ignore[attr-defined]
+    )
 except ImportError:  # standalone without toolregistry
     from enum import Enum
+
     class _Tag(str, Enum):
         FILE_SYSTEM = "file_system"
         DESTRUCTIVE = "destructive"
         READ_ONLY = "read_only"
         NETWORK = "network"
         PRIVILEGED = "privileged"
+
     ToolTag = _Tag  # type: ignore[assignment]
+
     def tool_metadata(*_a, **_kw):  # type: ignore[no-redef]
         def _decorator(fn):
             return fn
+
         return _decorator
+
 
 # Device files that would hang or produce infinite output.
 # Checked by path string only — no I/O — so safe devices like /dev/null stay allowed.

@@ -12,11 +12,12 @@ import io
 import json
 import logging
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from toolregistry import ToolTag
-from toolregistry.llm import Base64ImageSource, ContentBlock, ImageBlock, TextBlock
+from ._metadata import ToolTag, tool_metadata
 
-from ._metadata import tool_metadata
+if TYPE_CHECKING:
+    from toolregistry.llm import ContentBlock
 
 logger = logging.getLogger(__name__)
 
@@ -353,6 +354,8 @@ class FileReader:
             FileNotFoundError: If the file does not exist.
             ValueError: If the file extension is not supported.
         """
+        from toolregistry.llm import Base64ImageSource, ImageBlock, TextBlock
+
         p = Path(path)
         if not p.exists():
             raise FileNotFoundError(f"File not found: {path}")
