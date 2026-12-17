@@ -12,6 +12,11 @@ on:
         required: false
         type: boolean
         default: false
+      push_latest:
+        description: "Also tag and push :latest"
+        required: false
+        type: boolean
+        default: true
     secrets:
       DOCKERHUB_USERNAME:
         required: true
@@ -25,6 +30,11 @@ on:
         type: string
       testpypi:
         description: "Install from Test PyPI instead of PyPI"
+        required: false
+        type: boolean
+        default: false
+      push_latest:
+        description: "Also tag and push :latest"
         required: false
         type: boolean
         default: false
@@ -87,12 +97,10 @@ jobs:
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
           IMAGE="oaklight/filewright-server"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            # Manual trigger: version tag only (don't overwrite :latest)
-            echo "tags=${IMAGE}:${VERSION}" >> "$GITHUB_OUTPUT"
-          else
-            # Called from release.yml: version + latest
+          if [ "${{ inputs.push_latest }}" = "true" ]; then
             echo "tags=${IMAGE}:${VERSION},${IMAGE}:latest" >> "$GITHUB_OUTPUT"
+          else
+            echo "tags=${IMAGE}:${VERSION}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Prepare build args
