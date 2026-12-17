@@ -1,9 +1,11 @@
 """Atomic file operations toolkit for LLM agents."""
 
+import base64
 import contextlib
 import difflib
 import hashlib
 import os
+import shutil
 import stat
 import tempfile
 import uuid
@@ -14,7 +16,7 @@ try:
 except ImportError:
     def enforcePolicy(path, **kw):  # type: ignore[no-redef]
         return
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict
 
 # Guards/path-resolve are optional (not yet committed in all branches); fall back to no-op
 try:
@@ -131,6 +133,21 @@ class WriteResult(TypedDict, total=False):
     """Result of ``FileOps.write``."""
 
     digest: str
+
+
+class EditItem(TypedDict, total=False):
+    path: str
+    action: str
+    old_string: str | None
+    new_string: str | None
+    move_path: str | None
+    digest: str | None
+
+
+class ApplyPatchResult(TypedDict, total=False):
+    results: list[dict[str, Any]]
+    diff: str
+    error: str
 
 
 class FileOps:
@@ -683,6 +700,392 @@ class FileOps:
         FileOps._atomic_write(path, raw)
 
         return WriteResult(digest=FileOps._digest(raw))
+
+    _CHUNKED_ALLOWLISTS: dict[str, frozenset[str]] = {
+        "stat": frozenset({"path"}), "read_chunk": frozenset({"path", "offset", "length"}),
+        "write_chunk": frozenset({"path", "offset", "data_b64", "sha256"}),
+        "copy": frozenset({"src", "dst", "overwrite"}), "move": frozenset({"src", "dst", "overwrite"}),
+        "delete": frozenset({"path", "recursive"}), "file_sha256": frozenset({"path"}),
+    }
+    @staticmethod
+    def _check_chunked_kwargs(action: str, kwargs: dict) -> None:  # type: ignore[no-untyped-def]
+        allowed = FileOps._CHUNKED_ALLOWLISTS[action]
+        extra = set(kwargs) - allowed
+        if extra:
+            raise ValueError(f"{action}: unexpected arguments: {sorted(extra)}")
+    @staticmethod
+    def _chunk_sha256(data: bytes) -> str:
+        return hashlib.sha256(data).hexdigest()
+    @staticmethod
+    def _file_sha256(path: str) -> str:  # type: ignore[no-untyped-def]
+        h = hashlib.sha256()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                h.update(chunk)
+        return h.hexdigest()
+
+    DIFF_CAP = 4000
+    _TRUNCATE_MARKER = "\n... [diff truncated, showing first {cap} chars] ..."
+
+    @staticmethod
+    def _cap_diff(diff: str, cap: int = DIFF_CAP) -> str:  # type: ignore[no-untyped-def]
+        if len(diff) <= cap:
+            return diff
+        return diff[:cap] + FileOps._TRUNCATE_MARKER.format(cap=cap)
+
+    @staticmethod
+    def _make_patch_diff(path: str, old: str, new: str) -> str:
+        return "\n".join(difflib.unified_diff(old.splitlines(), new.splitlines(), fromfile=f"a/{path}", tofile=f"b/{path}", lineterm="",))
+
+    @staticmethod
+    @tool_metadata(
+        tags={ToolTag.DESTRUCTIVE, ToolTag.FILE_SYSTEM},
+        read_only_hint=False,
+        destructive_hint=True,
+        idempotent_hint=False,
+        open_world_hint=False,
+        title="Apply Patch",
+    )
+    def apply_patch(edits: list[dict[str, Any]]) -> ApplyPatchResult:
+        """Apply multiple file edits atomically per file.
+
+        Args:
+            edits: List of edit dicts, each with:
+                - path: target file path (required).
+                - action: one of ``add`` | ``update`` | ``delete`` | ``move``.
+                - old_string: expected substring for ``update`` (optional).
+                - new_string: replacement / new content for ``add``/``update``.
+                - move_path: destination for ``move``.
+                - digest: SHA-256 digest for existing-file guard.
+
+        Returns:
+            Dict with ``results`` (per-file status) and combined ``diff``
+            string capped at ~4000 chars with a truncate marker.
+        """
+        if not isinstance(edits, list):
+            raise ValueError("edits must be a list")
+        results: list[dict[str, Any]] = []
+        diff_parts: list[str] = []
+        for edit in edits:
+            path: str = edit.get("path") or ""
+            action: str = (edit.get("action") or "").lower().strip()
+            old_string: str | None = edit.get("old_string")
+            new_string: str | None = edit.get("new_string")
+            move_path: str | None = edit.get("move_path")
+            digest: str | None = edit.get("digest")
+            if not path:
+                results.append({"path": path, "action": action, "status": "error", "error": "path is required"})
+                continue
+            if action not in ("add", "update", "delete", "move"):
+                results.append({"path": path, "action": action, "status": "error", "error": f"unknown action: {action}"})
+                continue
+            try:
+                # Hardening: protected roots + deepest-existing-ancestor resolution for missing targets
+                # For missing paths, check the resolved deepest ancestor against protected roots
+                check_path = resolveDeepestExistingAncestor(path) if not os.path.exists(path) else os.path.realpath(path) if os.path.exists(path) else path
+                # Use both raw and resolved for guard (belt and suspenders)
+                assertNotProtected(path)
+                enforcePolicy(path, operation="write")
+                if check_path != path:
+                    assertNotProtected(check_path)
+                if action == "move" and move_path:
+                    assertNotProtected(move_path)
+                    enforcePolicy(move_path, operation="move")
+                    if not os.path.exists(move_path):
+                        assertNotProtected(resolveDeepestExistingAncestor(move_path))
+                # Dispatch
+                if action == "add":
+                    if new_string is None:
+                        results.append({"path": path, "action": action, "status": "error", "error": "new_string required for add"})
+                        continue
+                    FileOps._assert_not_symlink(path)
+                    if os.path.exists(path):
+                        if digest is not None:
+                            raw = FileOps._read_raw(path)
+                            FileOps._assert_digest(path, digest, raw)
+                        else:
+                            results.append({"path": path, "action": action, "status": "error", "error": f"file already exists: {path}"})
+                            continue
+                    raw_new = new_string.encode("utf-8")
+                    FileOps._atomic_write(path, raw_new)
+                    diff_parts.append(FileOps._make_patch_diff(path, "", new_string))
+                    results.append({"path": path, "action": action, "status": "ok", "digest": FileOps._digest(raw_new)})
+                elif action == "update":
+                    if not os.path.exists(path):
+                        results.append({"path": path, "action": action, "status": "error", "error": f"file not found: {path}"})
+                        continue
+                    if os.path.islink(path):
+                        FileOps._assert_not_symlink(path)
+                    raw = FileOps._read_raw(path)
+                    if digest is not None:
+                        FileOps._assert_digest(path, digest, raw)
+                    if len(raw) == 0:
+                        _text, encoding, bom, line_ending, content = "", "utf-8", b"", "\n", ""
+                    else:
+                        _text, encoding, bom = FileOps._decode(raw)
+                        line_ending = FileOps._detect_line_ending(_text)
+                        content = _text.replace("\r\n", "\n")
+                    if old_string is not None and new_string is not None:
+                        old_norm = old_string.replace("\r\n", "\n")
+                        new_norm = new_string.replace("\r\n", "\n")
+                        if old_norm not in content:
+                            results.append({"path": path, "action": action, "status": "error", "error": "old_string not found in file"})
+                            continue
+                        count = content.count(old_norm)
+                        if count > 1:
+                            results.append({"path": path, "action": action, "status": "error", "error": f"old_string found {count} times; provide more context"})
+                            continue
+                        new_content = content.replace(old_norm, new_norm, 1)
+                    elif new_string is not None:
+                        new_content = new_string.replace("\r\n", "\n")
+                    else:
+                        results.append({"path": path, "action": action, "status": "error", "error": "new_string required for update"})
+                        continue
+                    diff_parts.append(FileOps._make_patch_diff(path, content, new_content))
+                    if line_ending == "\r\n":
+                        new_content = new_content.replace("\n", "\r\n")
+                    encoded = bom + new_content.encode(encoding)
+                    FileOps._atomic_write(path, encoded)
+                    results.append({"path": path, "action": action, "status": "ok", "digest": FileOps._digest(encoded)})
+                elif action == "delete":
+                    if not os.path.exists(path):
+                        results.append({"path": path, "action": action, "status": "error", "error": f"file not found: {path}"})
+                        continue
+                    if os.path.islink(path):
+                        FileOps._assert_not_symlink(path)
+                    raw = FileOps._read_raw(path)
+                    if digest is not None:
+                        FileOps._assert_digest(path, digest, raw)
+                    try:
+                        t2, _, _ = FileOps._decode(raw)
+                        content2 = t2.replace("\r\n", "\n")
+                    except Exception:
+                        content2 = ""
+                    diff_parts.append(FileOps._make_patch_diff(path, content2, ""))
+                    os.unlink(path)
+                    results.append({"path": path, "action": action, "status": "ok"})
+                elif action == "move":
+                    if not move_path:
+                        results.append({"path": path, "action": action, "status": "error", "error": "move_path required for move"})
+                        continue
+                    if not os.path.exists(path):
+                        results.append({"path": path, "action": action, "status": "error", "error": f"file not found: {path}"})
+                        continue
+                    FileOps._assert_not_symlink(path)
+                    FileOps._assert_not_symlink(move_path)
+                    raw = FileOps._read_raw(path)
+                    if digest is not None:
+                        FileOps._assert_digest(path, digest, raw)
+                    parent = os.path.dirname(os.path.abspath(move_path))
+                    if parent and not os.path.exists(parent):
+                        os.makedirs(parent, exist_ok=True)
+                    FileOps._atomic_write(move_path, raw)
+                    os.unlink(path)
+                    diff_parts.append(f"rename from {path}\nrename to {move_path}")
+                    results.append({"path": path, "action": action, "status": "ok", "move_path": move_path})
+            except Exception as exc:  # noqa: BLE001
+                results.append({"path": path, "action": action, "status": "error", "error": str(exc)})
+        combined = "\n".join(p for p in diff_parts if p)
+        return ApplyPatchResult(results=results, diff=FileOps._cap_diff(combined))
+
+
+    """Chunked binary transfer ops with offset/length, sha256, and allowlist checks."""
+
+    @staticmethod
+    @tool_metadata(tags={ToolTag.FILE_SYSTEM, ToolTag.READ_ONLY}, defer=True)  # type: ignore[misc]
+    def stat(path: str, **kwargs: Any) -> dict[str, Any]:
+        """Return size/mtime/sha256 for *path*.
+
+        Args:
+            path: File path.
+        """
+        FileOps._check_chunked_kwargs("stat", {"path": path, **kwargs})
+        p = Path(path)
+        st = p.stat()
+        return {
+            "path": str(p),
+            "size": st.st_size,
+            "mtime": st.st_mtime,
+            "sha256": FileOps._file_sha256(p),
+            "is_file": p.is_file(),
+            "is_dir": p.is_dir(),
+        }
+
+    @staticmethod
+    @tool_metadata(tags={ToolTag.FILE_SYSTEM, ToolTag.READ_ONLY}, defer=True)  # type: ignore[misc]
+    def read_chunk(path: str, offset: int, length: int, **kwargs: Any) -> dict[str, Any]:
+        """Read *length* bytes from *path* at *offset*; return base64 + sha256.
+
+        Args:
+            path: File path.
+            offset: Byte offset (>=0).
+            length: Bytes to read (>0).
+        """
+        FileOps._check_chunked_kwargs("read_chunk", {"path": path, "offset": offset, "length": length, **kwargs})
+        if offset < 0 or length <= 0:
+            raise ValueError("offset must be >=0 and length must be >0")
+        p = Path(path)
+        size = p.stat().st_size
+        if offset > size:
+            raise ValueError(f"offset {offset} beyond file size {size}")
+        # Clamp length to EOF
+        length = min(length, size - offset)
+        with open(p, "rb") as f:
+            f.seek(offset)
+            data = f.read(length)
+        b64 = base64.b64encode(data).decode("ascii")
+        return {
+            "path": str(p),
+            "offset": offset,
+            "length": len(data),
+            "data_b64": b64,
+            "sha256": FileOps._chunk_sha256(data),
+        }
+
+    @staticmethod
+    @tool_metadata(tags={ToolTag.FILE_SYSTEM, ToolTag.DESTRUCTIVE}, defer=True)  # type: ignore[misc]
+    def write_chunk(
+        path: str, offset: int, data_b64: str, sha256: str | None = None, **kwargs: Any
+    ) -> dict[str, Any]:
+        """Write base64-decoded bytes at *offset* in *path*.
+
+        Creates the file if missing. Validates per-chunk sha256 when provided.
+
+        Args:
+            path: File path.
+            offset: Byte offset (>=0).
+            data_b64: Base64-encoded bytes to write.
+            sha256: Optional expected hex sha256 of the decoded bytes.
+        """
+        kw: dict[str, Any] = {"path": path, "offset": offset, "data_b64": data_b64}
+        if sha256 is not None:
+            kw["sha256"] = sha256
+        kw.update(kwargs)
+        enforcePolicy(path, operation="write")
+        FileOps._check_chunked_kwargs("write_chunk", kw)
+        try:
+            assertNotProtected(path if os.path.exists(path) else resolveDeepestExistingAncestor(path))
+        except PermissionError:
+            raise
+        except Exception:
+            pass
+        if offset < 0:
+            raise ValueError("offset must be >=0")
+        data = base64.b64decode(data_b64, validate=True)
+        if sha256 is not None and FileOps._chunk_sha256(data) != sha256.lower():
+            raise ValueError(f"chunk sha256 mismatch: expected {sha256}")
+        p = Path(path)
+        if p.parent and str(p.parent) != ".":
+            p.parent.mkdir(parents=True, exist_ok=True)
+        # Grow / overwrite at offset
+        if p.exists():
+            with open(p, "r+b") as f:
+                f.seek(offset)
+                f.write(data)
+        else:
+            if offset != 0:
+                # Sparse prefix: write zeros then data
+                with open(p, "wb") as f:
+                    if offset > 0:
+                        f.write(b"\x00" * offset)
+                    f.write(data)
+            else:
+                p.write_bytes(data)
+        return {"path": str(p), "offset": offset, "written": len(data), "sha256": FileOps._chunk_sha256(data)}
+
+    @staticmethod
+    @tool_metadata(tags={ToolTag.FILE_SYSTEM, ToolTag.DESTRUCTIVE}, defer=True)  # type: ignore[misc]
+    def copy(src: str, dst: str, overwrite: bool = False, **kwargs: Any) -> dict[str, Any]:
+        """Copy file *src* to *dst*.
+
+        Args:
+            src: Source path.
+            dst: Destination path.
+            overwrite: Allow overwriting *dst* when True.
+        """
+        enforcePolicy(dst, operation="copy")
+        enforcePolicy(src, operation="read")
+        FileOps._check_chunked_kwargs("copy", {"src": src, "dst": dst, "overwrite": overwrite, **kwargs})
+        try:
+            assertNotProtected(dst if os.path.exists(dst) else resolveDeepestExistingAncestor(dst))
+        except PermissionError:
+            raise
+        except Exception:
+            pass
+        s, d = Path(src), Path(dst)
+        if not s.exists():
+            raise FileNotFoundError(str(s))
+        if d.exists() and not overwrite:
+            raise FileExistsError(f"destination exists: {d} (pass overwrite=True)")
+        if d.parent and str(d.parent) != ".":
+            d.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(s, d)
+        return {"src": str(s), "dst": str(d), "size": d.stat().st_size, "sha256": FileOps._file_sha256(d)}
+
+    @staticmethod
+    @tool_metadata(tags={ToolTag.FILE_SYSTEM, ToolTag.DESTRUCTIVE}, defer=True)  # type: ignore[misc]
+    def move(src: str, dst: str, overwrite: bool = False, **kwargs: Any) -> dict[str, Any]:
+        """Move *src* to *dst*.
+
+        Args:
+            src: Source path.
+            dst: Destination path.
+            overwrite: Allow overwriting *dst* when True.
+        """
+        enforcePolicy(dst, operation="move")
+        enforcePolicy(src, operation="read")
+        FileOps._check_chunked_kwargs("move", {"src": src, "dst": dst, "overwrite": overwrite, **kwargs})
+        try:
+            assertNotProtected(dst if os.path.exists(dst) else resolveDeepestExistingAncestor(dst))
+        except PermissionError:
+            raise
+        except Exception:
+            pass
+        s, d = Path(src), Path(dst)
+        if not s.exists():
+            raise FileNotFoundError(str(s))
+        if d.exists() and not overwrite:
+            raise FileExistsError(f"destination exists: {d} (pass overwrite=True)")
+        if d.parent and str(d.parent) != ".":
+            d.parent.mkdir(parents=True, exist_ok=True)
+        if d.exists() and overwrite:
+            if d.is_dir() and not s.is_dir():
+                raise IsADirectoryError(str(d))
+            if d.is_dir():
+                shutil.rmtree(d)
+            else:
+                d.unlink()
+        shutil.move(str(s), str(d))
+        return {"src": str(s), "dst": str(d)}
+
+    @staticmethod
+    @tool_metadata(tags={ToolTag.FILE_SYSTEM, ToolTag.DESTRUCTIVE}, defer=True)  # type: ignore[misc]
+    def delete(path: str, recursive: bool = False, **kwargs: Any) -> dict[str, Any]:
+        """Delete *path* (file or directory).
+
+        Args:
+            path: Path to delete.
+            recursive: Allow deleting non-empty directories.
+        """
+        enforcePolicy(path, operation="delete")
+        FileOps._check_chunked_kwargs("delete", {"path": path, "recursive": recursive, **kwargs})
+        try:
+            assertNotProtected(path)
+        except PermissionError:
+            raise
+        except Exception:
+            pass
+        p = Path(path)
+        if not p.exists() and not p.is_symlink():
+            raise FileNotFoundError(str(p))
+        if p.is_dir() and not p.is_symlink():
+            if recursive:
+                shutil.rmtree(p)
+            else:
+                p.rmdir()  # raises OSError if non-empty
+        else:
+            p.unlink()
+        return {"path": str(p), "deleted": True}
 
     # ======================
     #  Internal Utilities

@@ -1,7 +1,13 @@
-"""Binary file handler — delegates to chunked ops."""
+"""Binary file handler — delegates to FileOps chunked methods."""
+
 from __future__ import annotations
 
-try:
-    from filewright.chunked import ChunkedOps as BinaryHandler  # type: ignore[import-not-found]
-except ImportError:
-    BinaryHandler = None  # type: ignore[assignment]
+from filewright.file_ops import FileOps
+
+# Re-export binary helpers for handler dispatch
+read_chunk = FileOps.read_chunk  # type: ignore[attr-defined]
+write_chunk = FileOps.write_chunk  # type: ignore[attr-defined]
+file_sha256 = FileOps._file_sha256  # type: ignore[attr-defined]
+chunk_sha256 = FileOps._chunk_sha256  # type: ignore[attr-defined]
+
+__all__ = ["read_chunk", "write_chunk", "file_sha256", "chunk_sha256"]

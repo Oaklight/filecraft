@@ -20,8 +20,6 @@ except ImportError:  # pragma: no cover - optional dep
     ToolTag = None  # type: ignore[assignment,misc]
 
 from filewright import (
-    ApplyPatch,
-    ChunkedOps,
     FileOps,
     FileReader,
     FileSearch,
@@ -50,8 +48,6 @@ def build_registry(**kwargs):
     registry.register(FileReader, namespace="reader")
     registry.register(FileSearch, namespace="fs")
     registry.register(PathInfo, namespace="fs")
-    registry.register(ApplyPatch, namespace="filewright")
-    registry.register(ChunkedOps, namespace="filewright")
     return registry
 
 
