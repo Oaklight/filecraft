@@ -1,4 +1,4 @@
-DOCKER_REPO = oaklight/filewright
+DOCKER_REPO = oaklight/filewright-server
 VERSION := $(shell grep '__version__' ../src/filewright/__init__.py | head -1 | cut -d'"' -f2)
 
 # Optional variables

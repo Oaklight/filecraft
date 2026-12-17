@@ -1,0 +1,26 @@
+services:
+  filewright-server:
+    container_name: filewright-server
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+    env_file:
+      - .env
+    # volumes:
+    #   - ./data:/data  # optional: shared workspace for the file tools
+    command:
+      [
+        "filewright-server",
+        "openapi",
+        "--host=0.0.0.0",
+        "--port=8000",
+        "--admin-port=8001",
+      ]
+    restart: unless-stopped
+    ## To run in MCP streamable-http mode instead:
+    # command: ["filewright-server", "mcp", "--transport=streamable-http", "--host=0.0.0.0", "--port=8000", "--admin-port=8001"]
+    ## To run in MCP sse mode instead:
+    # command: ["filewright-server", "mcp", "--transport=sse", "--host=0.0.0.0", "--port=8000", "--admin-port=8001"]

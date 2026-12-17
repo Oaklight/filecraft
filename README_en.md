@@ -7,7 +7,7 @@
   <a href="https://test.pypi.org/project/filewright/"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Ftest.pypi.org%2Fpypi%2Ffilewright%2Fjson&query=%24.info.version&label=TestPyPI&color=blue" alt="TestPyPI"></a>
   <a href="https://github.com/Oaklight/filewright/releases/latest"><img src="https://img.shields.io/github/v/release/Oaklight/filewright?color=green" alt="Release"></a>
   <a href="https://github.com/Oaklight/filewright/actions/workflows/ci.yml"><img src="https://github.com/Oaklight/filewright/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://hub.docker.com/r/oaklight/filewright"><img src="https://img.shields.io/docker/v/oaklight/filewright?label=DockerHub&color=blue" alt="DockerHub"></a>
+  <a href="https://hub.docker.com/r/oaklight/filewright-server"><img src="https://img.shields.io/docker/v/oaklight/filewright-server?label=DockerHub&color=blue" alt="DockerHub"></a>
 </p>
 
 <p align="center">
@@ -67,14 +67,30 @@ PathInfo.info("src/filewright/file_ops.py")
 ## Docker
 
 ```bash
-# Build local image (uses local wheel)
-docker build -t oaklight/filewright:latest .
+# Build local image
+docker build -t oaklight/filewright-server:latest .
 # Or pull
-docker pull oaklight/filewright:latest
-docker run --rm oaklight/filewright:latest --help
+docker pull oaklight/filewright-server:latest
+docker run --rm --entrypoint filewright-server oaklight/filewright-server:latest --help
 ```
 
-See [`docker/`](docker/) for compose examples.
+### Docker Compose (OpenAPI + MCP + SSE with Caddy gateway)
+
+```bash
+cd docker
+cp .env.sample .env  # set API_BEARER_TOKEN and edit the admin hash in Caddyfile
+docker compose up -d
+```
+
+- Gateway: http://localhost:8080
+- OpenAPI docs: http://localhost:8080/docs
+- MCP streamable HTTP: http://localhost:8080/mcp
+- MCP SSE: http://localhost:8080/sse
+- Admin panels (basic-auth gated by Caddy): `/admin/openapi/`, `/admin/mcp-http/`, `/admin/mcp-sse/`
+
+Then `docker compose -f compose.dev.yaml up` for a local source build.
+
+See [`docker/`](docker/) for the Dockerfile, compose files, Caddyfile, and `.env.sample`.
 
 ## License
 
