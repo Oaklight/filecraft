@@ -6,7 +6,7 @@ import tempfile
 
 import pytest
 
-from filecraft.file_ops import FileOps
+from filewright.file_ops import FileOps
 
 
 class TestFileOps:

@@ -1,4 +1,4 @@
-"""filecraft — atomic file operations toolkit for LLM agents."""
+"""filewright — atomic file operations toolkit for LLM agents."""
 
 from .file_ops import FileOps
 from .file_reader import FileReader

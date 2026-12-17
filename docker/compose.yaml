@@ -1,6 +1,6 @@
 services:
-  filecraft:
+  filewright:
     build: ..
-    image: oaklight/filecraft:latest
+    image: oaklight/filewright:latest
     volumes:
       - ./data:/data

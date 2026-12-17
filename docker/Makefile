@@ -1,5 +1,5 @@
-DOCKER_REPO = oaklight/filecraft
-VERSION := $(shell grep '__version__' ../src/filecraft/__init__.py | head -1 | cut -d'"' -f2)
+DOCKER_REPO = oaklight/filewright
+VERSION := $(shell grep '__version__' ../src/filewright/__init__.py | head -1 | cut -d'"' -f2)
 
 # Optional variables
 MIRROR ?=

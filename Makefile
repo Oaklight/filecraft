@@ -20,11 +20,11 @@ push:
 \ttwine upload dist/*
 
 docker-build:
-\tdocker build -t oaklight/filecraft:latest -t oaklight/filecraft:$$(grep '__version__' src/filecraft/__init__.py | cut -d'"' -f2) .
+\tdocker build -t oaklight/filewright:latest -t oaklight/filewright:$$(grep '__version__' src/filewright/__init__.py | cut -d'"' -f2) .
 
 docker-push:
-\tdocker push oaklight/filecraft:latest
-\tdocker push oaklight/filecraft:$$(grep '__version__' src/filecraft/__init__.py | cut -d'"' -f2)
+\tdocker push oaklight/filewright:latest
+\tdocker push oaklight/filewright:$$(grep '__version__' src/filewright/__init__.py | cut -d'"' -f2)
 
 clean:
 \tfind . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true

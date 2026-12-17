@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **filecraft** are documented here. This file is derived from
+All notable changes to **filewright** are documented here. This file is derived from
 
 `toolregistry-hub`'s changelog for the file-tool lineage; hub-only entries are omitted.
 
@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## Lineage
 
 
-`filecraft` was split from `toolregistry-hub` at hub `v0.13.0`.
+`filewright` was split from `toolregistry-hub` at hub `v0.13.0`.
 
 File-tool history before the split lives in `toolregistry-hub`:
 
@@ -33,9 +33,9 @@ File-tool history before the split lives in `toolregistry-hub`:
 - **v0.12.x–0.13.0**: Tool preset launcher, preset-driven registration, atomic write / encoding / path hardening (PR #291).
 
 
-The initial `filecraft` release carries hub's `v0.13.0` version number to preserve
+The initial `filewright` release carries hub's `v0.13.0` version number to preserve
 
-the lineage for downstream consumers that pin on `filecraft>=0.13.0`.
+the lineage for downstream consumers that pin on `filewright>=0.13.0`.
 
 
 ## [0.13.0] - 2026-12-17
@@ -43,12 +43,12 @@ the lineage for downstream consumers that pin on `filecraft>=0.13.0`.
 
 ### Added
 
-- Optional server layer (`filecraft[server]`): `src/filecraft/server.py` exposes FileOps/FileReader/FileSearch/PathInfo over OpenAPI/MCP via `toolregistry-server` with `filecraft-server` CLI and `FilecraftApp`.
-- Standalone `Dockerfile` now runs `filecraft-server openapi` with the `[server]` extra.
+- Optional server layer (`filewright[server]`): `src/filewright/server.py` exposes FileOps/FileReader/FileSearch/PathInfo over OpenAPI/MCP via `toolregistry-server` with `filewright-server` CLI and `FilecraftApp`.
+- Standalone `Dockerfile` now runs `filewright-server openapi` with the `[server]` extra.
 
 - Initial standalone release, split from `toolregistry-hub` v0.13.0.
 
 - Modules: `file_ops`, `file_reader`, `file_search`, `path_info`, `gitignore`.
 
-- Optional `filecraft[toolregistry]` adapter; zero required runtime deps at import time.
+- Optional `filewright[toolregistry]` adapter; zero required runtime deps at import time.
 

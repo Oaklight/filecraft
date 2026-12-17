@@ -3,7 +3,7 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "filecraft"
+name = "filewright"
 dynamic = ["version"]
 description = "Atomic file operations toolkit for LLM agents — cross-platform atomic writes, encoding-safe edits, path hardening"
 readme = "README.md"
@@ -19,25 +19,25 @@ reader_image = ["Pillow>=10.0.0"]
 reader_plus = ["pdfplumber>=0.10.0"]
 toolregistry = ["toolregistry>=0.21.0"]
 server = ["toolregistry>=0.21.0", "toolregistry-server>=0.9.0"]
-server_openapi = ["filecraft[server]", "toolregistry-server[gateway]>=0.9.0"]
-server_mcp = ["filecraft[server]", "toolregistry-server[mcp]>=0.9.0"]
-server_all = ["filecraft[server_openapi]", "filecraft[server_mcp]"]
+server_openapi = ["filewright[server]", "toolregistry-server[gateway]>=0.9.0"]
+server_mcp = ["filewright[server]", "toolregistry-server[mcp]>=0.9.0"]
+server_all = ["filewright[server_openapi]", "filewright[server_mcp]"]
 
 [project.scripts]
-filecraft-server = "filecraft.server:main"
+filewright-server = "filewright.server:main"
 
 [project.urls]
-Repository = "https://github.com/Oaklight/filecraft"
-Issues = "https://github.com/Oaklight/filecraft/issues"
+Repository = "https://github.com/Oaklight/filewright"
+Issues = "https://github.com/Oaklight/filewright/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-filecraft = ["py.typed"]
+filewright = ["py.typed"]
 
 [tool.setuptools.dynamic]
-version = { attr = "filecraft.__version__" }
+version = { attr = "filewright.__version__" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -63,5 +63,5 @@ invalid-assignment = "ignore"
 unresolved-attribute = "warn"
 
 [tool.complexipy]
-paths = ["src/filecraft"]
+paths = ["src/filewright"]
 max-complexity-allowed = 20

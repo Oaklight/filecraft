@@ -3,7 +3,7 @@
 import os
 import tempfile
 
-from filecraft.path_info import PathInfo
+from filewright.path_info import PathInfo
 
 
 class TestPathInfo:

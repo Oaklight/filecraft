@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from toolregistry import Tool
 
-from filecraft.file_search import FileSearch
-from filecraft.gitignore import GitIgnoreFilter
+from filewright.file_search import FileSearch
+from filewright.gitignore import GitIgnoreFilter
 
 
 def _write(root: Path, files: dict[str, str]) -> None:

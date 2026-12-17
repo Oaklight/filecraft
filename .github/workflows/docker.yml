@@ -52,26 +52,26 @@ jobs:
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
           if [ "${{ inputs.testpypi }}" = "true" ]; then
-            SIMPLE_URL="https://test.pypi.org/simple/filecraft/"
+            SIMPLE_URL="https://test.pypi.org/simple/filewright/"
             LABEL="Test PyPI"
           else
-            SIMPLE_URL="https://pypi.org/simple/filecraft/"
+            SIMPLE_URL="https://pypi.org/simple/filewright/"
             LABEL="PyPI"
           fi
           # Poll the simple index, not the JSON API: pip resolves against
           # /simple/, and its CDN cache can lag the JSON endpoint by more
           # than a minute.  Release 0.11.0 failed here because the JSON API
           # answered 200 while pip still saw only 0.10.0.
-          echo "Waiting for filecraft==$VERSION on $LABEL..."
+          echo "Waiting for filewright==$VERSION on $LABEL..."
           for i in $(seq 1 30); do
-            if curl -fsS "$SIMPLE_URL" | grep -q "filecraft-${VERSION}-"; then
+            if curl -fsS "$SIMPLE_URL" | grep -q "filewright-${VERSION}-"; then
               echo "Found on $LABEL (attempt $i)"
               exit 0
             fi
             echo "  Attempt $i/30: waiting 20s..."
             sleep 20
           done
-          echo "::error::filecraft-${VERSION} not on $LABEL after 10 minutes"
+          echo "::error::filewright-${VERSION} not on $LABEL after 10 minutes"
           exit 1
 
       - uses: docker/setup-qemu-action@v3
@@ -86,7 +86,7 @@ jobs:
         id: tags
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
-          IMAGE="oaklight/filecraft-server"
+          IMAGE="oaklight/filewright-server"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             # Manual trigger: version tag only (don't overwrite :latest)
             echo "tags=${IMAGE}:${VERSION}" >> "$GITHUB_OUTPUT"

@@ -1,6 +1,6 @@
-"""Optional server exposure for filecraft — requires ``pip install filecraft[server]``.
+"""Optional server exposure for filewright — requires ``pip install filewright[server]``.
 
-Core ``filecraft`` stays zero-dependency and is never imported by
+Core ``filewright`` stays zero-dependency and is never imported by
 ``toolregistry-hub``'s submodule shim through this module.
 """
 
@@ -19,24 +19,24 @@ except ImportError:  # pragma: no cover - optional dep
     App = object  # type: ignore[assignment,misc]
     ToolTag = None  # type: ignore[assignment,misc]
 
-from filecraft import FileOps, FileReader, FileSearch, PathInfo, __version__
+from filewright import FileOps, FileReader, FileSearch, PathInfo, __version__
 
-SERVER_NAME = "filecraft"
+SERVER_NAME = "filewright"
 SERVER_DESCRIPTION = "Atomic file operations for LLM agents (standalone)"
 
 
 def _require_server_deps() -> None:
     if not _SERVER_AVAILABLE:
         raise ImportError(
-            "filecraft server layer requires the [server] extra: "
-            "pip install 'filecraft[server]' (pulls toolregistry + toolregistry-server)"
+            "filewright server layer requires the [server] extra: "
+            "pip install 'filewright[server]' (pulls toolregistry + toolregistry-server)"
         )
 
 
 def build_registry(**kwargs):
-    """Build a :class:`ToolRegistry` with the filecraft tools exposed."""
+    """Build a :class:`ToolRegistry` with the filewright tools exposed."""
     _require_server_deps()
-    registry = ToolRegistry(name="filecraft")
+    registry = ToolRegistry(name="filewright")
     # Namespaces match toolregistry-hub's tools.yaml entries.
     registry.register(FileOps, namespace="file_ops")
     registry.register(FileReader, namespace="reader")
@@ -45,8 +45,8 @@ def build_registry(**kwargs):
     return registry
 
 
-class FilecraftApp(App):  # type: ignore[valid-type,misc]
-    """Standalone server app for filecraft."""
+class FilewrightApp(App):  # type: ignore[valid-type,misc]
+    """Standalone server app for filewright."""
 
     def __init__(self, identity=None, **kwargs) -> None:
         _require_server_deps()
@@ -56,27 +56,27 @@ class FilecraftApp(App):  # type: ignore[valid-type,misc]
             description=SERVER_DESCRIPTION,
         )
         super().__init__(identity=ident)
-        self._filecraft_kwargs = kwargs
+        self._filewright_kwargs = kwargs
 
     def prepare_registry(self, **kwargs):  # type: ignore[override]
         if "registry" in kwargs and kwargs["registry"] is not None:
             return kwargs["registry"]
-        return build_registry(**self._filecraft_kwargs)
+        return build_registry(**self._filewright_kwargs)
 
 
 def build_app(**kwargs) -> App:
-    """Create a :class:`FilecraftApp` ready to serve."""
-    return FilecraftApp(**kwargs)
+    """Create a :class:`FilewrightApp` ready to serve."""
+    return FilewrightApp(**kwargs)
 
 
 def main(argv: list[str] | None = None) -> None:
-    """CLI: ``filecraft-server openapi|mcp|gateway [options]``."""
+    """CLI: ``filewright-server openapi|mcp|gateway [options]``."""
     _require_server_deps()
     import argparse
     import sys
 
     parser = argparse.ArgumentParser(
-        prog="filecraft-server", description="filecraft standalone server"
+        prog="filewright-server", description="filewright standalone server"
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -97,7 +97,7 @@ def main(argv: list[str] | None = None) -> None:
     p_gateway.add_argument("--port", type=int, default=8000)
 
     args = parser.parse_args(argv)
-    app = FilecraftApp()
+    app = FilewrightApp()
 
     if args.command == "openapi":
         app.serve_openapi(host=args.host, port=args.port, reload=args.reload)

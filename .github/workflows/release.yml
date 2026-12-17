@@ -30,9 +30,9 @@ jobs:
         run: |
           VERSION="${{ inputs.version }}"
           TAG="v${VERSION}"
-          CUR=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/filecraft/__init__.py)
+          CUR=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/filewright/__init__.py)
           if [ "$CUR" != "$VERSION" ]; then
-            echo "::error::version mismatch: src/filecraft/__init__.py has $CUR, input is $VERSION"
+            echo "::error::version mismatch: src/filewright/__init__.py has $CUR, input is $VERSION"
             exit 1
           fi
           if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then

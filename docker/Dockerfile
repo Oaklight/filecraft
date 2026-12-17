@@ -47,17 +47,17 @@ RUN PIP_FLAGS="--no-cache-dir"; \
         echo "Installing from local wheel: $LOCAL_WHEEL[server]"; \
         pip install $PIP_FLAGS "/tmp/dist/${LOCAL_WHEEL}[server]"; \
     elif [ -n "$EXTRA_INDEX_URL" ] && [ -n "$PACKAGE_VERSION" ]; then \
-        echo "Installing filecraft==$PACKAGE_VERSION from $EXTRA_INDEX_URL (no-deps)"; \
+        echo "Installing filewright==$PACKAGE_VERSION from $EXTRA_INDEX_URL (no-deps)"; \
         pip install $PIP_FLAGS --extra-index-url "$EXTRA_INDEX_URL" --no-deps \
-            "filecraft[server]==$PACKAGE_VERSION"; \
+            "filewright[server]==$PACKAGE_VERSION"; \
         echo "Installing dependencies from PyPI"; \
-        pip install $PIP_FLAGS "filecraft[server]==$PACKAGE_VERSION"; \
+        pip install $PIP_FLAGS "filewright[server]==$PACKAGE_VERSION"; \
     elif [ -n "$PACKAGE_VERSION" ]; then \
-        echo "Installing filecraft[server]==$PACKAGE_VERSION"; \
-        pip install $PIP_FLAGS "filecraft[server]==$PACKAGE_VERSION"; \
+        echo "Installing filewright[server]==$PACKAGE_VERSION"; \
+        pip install $PIP_FLAGS "filewright[server]==$PACKAGE_VERSION"; \
     else \
-        echo "Installing latest filecraft[server] from PyPI"; \
-        pip install $PIP_FLAGS "filecraft[server]"; \
+        echo "Installing latest filewright[server] from PyPI"; \
+        pip install $PIP_FLAGS "filewright[server]"; \
     fi && \
     rm -rf /tmp/dist/
 
@@ -66,4 +66,4 @@ USER appuser
 EXPOSE 8000
 EXPOSE 8001
 
-CMD ["filecraft-server", "openapi", "--host=0.0.0.0", "--port=8000"]
+CMD ["filewright-server", "openapi", "--host=0.0.0.0", "--port=8000", "--admin-port=8001"]

@@ -12,7 +12,7 @@ from unittest import mock
 
 import pytest
 
-from filecraft.file_reader import FileReader
+from filewright.file_reader import FileReader
 
 
 class TestFileReaderRead:

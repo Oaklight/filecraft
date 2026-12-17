@@ -7,7 +7,7 @@ import tempfile
 
 import pytest
 
-from filecraft.file_search import FileSearch
+from filewright.file_search import FileSearch
 
 
 class TestFileSearchGlob:
