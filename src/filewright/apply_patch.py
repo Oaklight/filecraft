@@ -20,9 +20,14 @@ except ImportError:  # pragma: no cover
         return
 
 try:
+    from filewright._path.policy import enforcePolicy  # type: ignore[import-not-found]
+except ImportError:  # pragma: no cover
+    def enforcePolicy(path, **kw):  # type: ignore[no-redef]
+        return
+
+try:
     from filewright.path_resolve import resolveDeepestExistingAncestor
 except ImportError:  # pragma: no cover
-
     def resolveDeepestExistingAncestor(path: str) -> str:  # type: ignore[no-redef]
         return os.path.abspath(path)
 
@@ -118,10 +123,12 @@ class ApplyPatch:
                 check_path = resolveDeepestExistingAncestor(path) if not os.path.exists(path) else os.path.realpath(path) if os.path.exists(path) else path
                 # Use both raw and resolved for guard (belt and suspenders)
                 assertNotProtected(path)
+                enforcePolicy(path, operation="write")
                 if check_path != path:
                     assertNotProtected(check_path)
                 if action == "move" and move_path:
                     assertNotProtected(move_path)
+                    enforcePolicy(move_path, operation="move")
                     if not os.path.exists(move_path):
                         assertNotProtected(resolveDeepestExistingAncestor(move_path))
                 # Dispatch

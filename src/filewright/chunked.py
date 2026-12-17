@@ -10,17 +10,24 @@ import hashlib
 import os
 import shutil
 from pathlib import Path
+from typing import Any
 
 try:
     from filewright.guards import assertNotProtected  # type: ignore[import-not-found]
-    from filewright.path_resolve import resolveDeepestExistingAncestor  # type: ignore[import-not-found]
 except ImportError:
     def assertNotProtected(_p: str, **_kw: object) -> None:  # type: ignore[no-redef]
         return
+try:
+    from filewright._path.policy import enforcePolicy  # type: ignore[import-not-found]
+except ImportError:
+    def enforcePolicy(path, **kw):  # type: ignore[no-redef]
+        return
+try:
+    from filewright.path_resolve import resolveDeepestExistingAncestor  # type: ignore[import-not-found]
+except ImportError:
     def resolveDeepestExistingAncestor(p: str) -> str:  # type: ignore[no-redef]
         import os as _os3
         return _os3.path.abspath(p)
-from typing import Any
 
 try:
     from toolregistry import ToolTag, tool_metadata  # type: ignore[attr-defined]
@@ -148,6 +155,7 @@ class ChunkedOps:
         if sha256 is not None:
             kw["sha256"] = sha256
         kw.update(kwargs)
+        enforcePolicy(path, operation="write")
         _check_kwargs("write_chunk", kw)
         try:
             assertNotProtected(path if os.path.exists(path) else resolveDeepestExistingAncestor(path))
@@ -189,6 +197,8 @@ class ChunkedOps:
             dst: Destination path.
             overwrite: Allow overwriting *dst* when True.
         """
+        enforcePolicy(dst, operation="copy")
+        enforcePolicy(src, operation="read")
         _check_kwargs("copy", {"src": src, "dst": dst, "overwrite": overwrite, **kwargs})
         try:
             assertNotProtected(dst if os.path.exists(dst) else resolveDeepestExistingAncestor(dst))
@@ -216,6 +226,8 @@ class ChunkedOps:
             dst: Destination path.
             overwrite: Allow overwriting *dst* when True.
         """
+        enforcePolicy(dst, operation="move")
+        enforcePolicy(src, operation="read")
         _check_kwargs("move", {"src": src, "dst": dst, "overwrite": overwrite, **kwargs})
         try:
             assertNotProtected(dst if os.path.exists(dst) else resolveDeepestExistingAncestor(dst))
@@ -249,6 +261,7 @@ class ChunkedOps:
             path: Path to delete.
             recursive: Allow deleting non-empty directories.
         """
+        enforcePolicy(path, operation="delete")
         _check_kwargs("delete", {"path": path, "recursive": recursive, **kwargs})
         try:
             assertNotProtected(path)

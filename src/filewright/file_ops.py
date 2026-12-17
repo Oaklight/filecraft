@@ -8,6 +8,12 @@ import stat
 import tempfile
 import uuid
 from pathlib import Path
+
+try:
+    from filewright._path.policy import enforcePolicy  # type: ignore[import-not-found]
+except ImportError:
+    def enforcePolicy(path, **kw):  # type: ignore[no-redef]
+        return
 from typing import Literal, TypedDict
 
 # Guards/path-resolve are optional (not yet committed in all branches); fall back to no-op
@@ -24,29 +30,7 @@ except ImportError:
     def resolveDeepestExistingAncestor(p: str) -> str:  # type: ignore[no-redef]
         return _os2.path.abspath(p)
 
-try:
-    from toolregistry import (
-        ToolTag,
-        tool_metadata,  # type: ignore[attr-defined]
-    )
-except ImportError:  # standalone without toolregistry
-    from enum import Enum
-
-    class _Tag(str, Enum):
-        FILE_SYSTEM = "file_system"
-        DESTRUCTIVE = "destructive"
-        READ_ONLY = "read_only"
-        NETWORK = "network"
-        PRIVILEGED = "privileged"
-
-    ToolTag = _Tag  # type: ignore[assignment]
-
-    def tool_metadata(*_a, **_kw):  # type: ignore[no-redef]
-        def _decorator(fn):
-            return fn
-
-        return _decorator
-
+from filewright._metadata import ToolTag, tool_metadata
 
 # Device files that would hang or produce infinite output.
 # Checked by path string only — no I/O — so safe devices like /dev/null stay allowed.
