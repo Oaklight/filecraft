@@ -11,11 +11,13 @@ def test_existing_file_is_realpathed(tmp_path: Path) -> None:
     p.write_text("x")
     assert resolveDeepestExistingAncestor(str(p)) == os.path.realpath(str(p))
 
+
 def test_missing_file_joins_tail(tmp_path: Path) -> None:
     missing = tmp_path / "nope" / "child.txt"
     resolved = resolveDeepestExistingAncestor(str(missing))
     assert resolved.endswith("nope/child.txt")
     assert os.path.realpath(str(tmp_path)) in resolved
+
 
 def test_symlinked_parent_on_missing_target(tmp_path: Path) -> None:
     real = tmp_path / "real"
@@ -31,6 +33,7 @@ def test_symlinked_parent_on_missing_target(tmp_path: Path) -> None:
     if real_resolved != str(link):
         # Some systems may keep link name; don't hard-fail
         pass
+
 
 def test_nonexistent_deep_chain(tmp_path: Path) -> None:
     missing = tmp_path / "a" / "b" / "c" / "d.txt"

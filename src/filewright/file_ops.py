@@ -14,23 +14,34 @@ from pathlib import Path
 try:
     from filewright._path.policy import enforcePolicy  # type: ignore[import-not-found]
 except ImportError:
+
     def enforcePolicy(path, **kw):  # type: ignore[no-redef]
         return
+
+
 from typing import Any, Literal, TypedDict
 
 # Guards/path-resolve are optional (not yet committed in all branches); fall back to no-op
 try:
-    from filewright._path.guards import assertNotProtected  # type: ignore[import-not-found]
+    from filewright._path.guards import (
+        assertNotProtected,  # type: ignore[import-not-found]
+    )
 except ImportError:
+
     def assertNotProtected(_p: str, **_kw: object) -> None:  # type: ignore[no-redef]
         return
 
+
 try:
-    from filewright._path.resolve import resolveDeepestExistingAncestor  # type: ignore[import-not-found]
+    from filewright._path.resolve import (
+        resolveDeepestExistingAncestor,  # type: ignore[import-not-found]
+    )
 except ImportError:
     import os as _os2
+
     def resolveDeepestExistingAncestor(p: str) -> str:  # type: ignore[no-redef]
         return _os2.path.abspath(p)
+
 
 from filewright._metadata import ToolTag, tool_metadata
 
@@ -562,7 +573,11 @@ class FileOps:
         FileOps._assert_not_symlink(path)
         # Protected-root + nonexistent-target hardening (no-op if guards not available)
         try:
-            assertNotProtected(path if __import__('os').path.exists(path) else resolveDeepestExistingAncestor(path))
+            assertNotProtected(
+                path
+                if __import__("os").path.exists(path)
+                else resolveDeepestExistingAncestor(path)
+            )
         except PermissionError:
             raise
         except Exception:
@@ -669,7 +684,9 @@ class FileOps:
             raise ValueError('mode must be "overwrite" or "append"')
         FileOps._assert_not_symlink(path)
         try:
-            assertNotProtected(path if os.path.exists(path) else resolveDeepestExistingAncestor(path))
+            assertNotProtected(
+                path if os.path.exists(path) else resolveDeepestExistingAncestor(path)
+            )
         except PermissionError:
             raise
         except Exception:
@@ -702,20 +719,26 @@ class FileOps:
         return WriteResult(digest=FileOps._digest(raw))
 
     _CHUNKED_ALLOWLISTS: dict[str, frozenset[str]] = {
-        "stat": frozenset({"path"}), "read_chunk": frozenset({"path", "offset", "length"}),
+        "stat": frozenset({"path"}),
+        "read_chunk": frozenset({"path", "offset", "length"}),
         "write_chunk": frozenset({"path", "offset", "data_b64", "sha256"}),
-        "copy": frozenset({"src", "dst", "overwrite"}), "move": frozenset({"src", "dst", "overwrite"}),
-        "delete": frozenset({"path", "recursive"}), "file_sha256": frozenset({"path"}),
+        "copy": frozenset({"src", "dst", "overwrite"}),
+        "move": frozenset({"src", "dst", "overwrite"}),
+        "delete": frozenset({"path", "recursive"}),
+        "file_sha256": frozenset({"path"}),
     }
+
     @staticmethod
     def _check_chunked_kwargs(action: str, kwargs: dict) -> None:  # type: ignore[no-untyped-def]
         allowed = FileOps._CHUNKED_ALLOWLISTS[action]
         extra = set(kwargs) - allowed
         if extra:
             raise ValueError(f"{action}: unexpected arguments: {sorted(extra)}")
+
     @staticmethod
     def _chunk_sha256(data: bytes) -> str:
         return hashlib.sha256(data).hexdigest()
+
     @staticmethod
     def _file_sha256(path: str) -> str:  # type: ignore[no-untyped-def]
         h = hashlib.sha256()
@@ -735,7 +758,15 @@ class FileOps:
 
     @staticmethod
     def _make_patch_diff(path: str, old: str, new: str) -> str:
-        return "\n".join(difflib.unified_diff(old.splitlines(), new.splitlines(), fromfile=f"a/{path}", tofile=f"b/{path}", lineterm="",))
+        return "\n".join(
+            difflib.unified_diff(
+                old.splitlines(),
+                new.splitlines(),
+                fromfile=f"a/{path}",
+                tofile=f"b/{path}",
+                lineterm="",
+            )
+        )
 
     @staticmethod
     @tool_metadata(
@@ -774,15 +805,35 @@ class FileOps:
             move_path: str | None = edit.get("move_path")
             digest: str | None = edit.get("digest")
             if not path:
-                results.append({"path": path, "action": action, "status": "error", "error": "path is required"})
+                results.append(
+                    {
+                        "path": path,
+                        "action": action,
+                        "status": "error",
+                        "error": "path is required",
+                    }
+                )
                 continue
             if action not in ("add", "update", "delete", "move"):
-                results.append({"path": path, "action": action, "status": "error", "error": f"unknown action: {action}"})
+                results.append(
+                    {
+                        "path": path,
+                        "action": action,
+                        "status": "error",
+                        "error": f"unknown action: {action}",
+                    }
+                )
                 continue
             try:
                 # Hardening: protected roots + deepest-existing-ancestor resolution for missing targets
                 # For missing paths, check the resolved deepest ancestor against protected roots
-                check_path = resolveDeepestExistingAncestor(path) if not os.path.exists(path) else os.path.realpath(path) if os.path.exists(path) else path
+                check_path = (
+                    resolveDeepestExistingAncestor(path)
+                    if not os.path.exists(path)
+                    else os.path.realpath(path)
+                    if os.path.exists(path)
+                    else path
+                )
                 # Use both raw and resolved for guard (belt and suspenders)
                 assertNotProtected(path)
                 enforcePolicy(path, operation="write")
@@ -796,7 +847,14 @@ class FileOps:
                 # Dispatch
                 if action == "add":
                     if new_string is None:
-                        results.append({"path": path, "action": action, "status": "error", "error": "new_string required for add"})
+                        results.append(
+                            {
+                                "path": path,
+                                "action": action,
+                                "status": "error",
+                                "error": "new_string required for add",
+                            }
+                        )
                         continue
                     FileOps._assert_not_symlink(path)
                     if os.path.exists(path):
@@ -804,15 +862,36 @@ class FileOps:
                             raw = FileOps._read_raw(path)
                             FileOps._assert_digest(path, digest, raw)
                         else:
-                            results.append({"path": path, "action": action, "status": "error", "error": f"file already exists: {path}"})
+                            results.append(
+                                {
+                                    "path": path,
+                                    "action": action,
+                                    "status": "error",
+                                    "error": f"file already exists: {path}",
+                                }
+                            )
                             continue
                     raw_new = new_string.encode("utf-8")
                     FileOps._atomic_write(path, raw_new)
                     diff_parts.append(FileOps._make_patch_diff(path, "", new_string))
-                    results.append({"path": path, "action": action, "status": "ok", "digest": FileOps._digest(raw_new)})
+                    results.append(
+                        {
+                            "path": path,
+                            "action": action,
+                            "status": "ok",
+                            "digest": FileOps._digest(raw_new),
+                        }
+                    )
                 elif action == "update":
                     if not os.path.exists(path):
-                        results.append({"path": path, "action": action, "status": "error", "error": f"file not found: {path}"})
+                        results.append(
+                            {
+                                "path": path,
+                                "action": action,
+                                "status": "error",
+                                "error": f"file not found: {path}",
+                            }
+                        )
                         continue
                     if os.path.islink(path):
                         FileOps._assert_not_symlink(path)
@@ -820,7 +899,13 @@ class FileOps:
                     if digest is not None:
                         FileOps._assert_digest(path, digest, raw)
                     if len(raw) == 0:
-                        _text, encoding, bom, line_ending, content = "", "utf-8", b"", "\n", ""
+                        _text, encoding, bom, line_ending, content = (
+                            "",
+                            "utf-8",
+                            b"",
+                            "\n",
+                            "",
+                        )
                     else:
                         _text, encoding, bom = FileOps._decode(raw)
                         line_ending = FileOps._detect_line_ending(_text)
@@ -829,27 +914,64 @@ class FileOps:
                         old_norm = old_string.replace("\r\n", "\n")
                         new_norm = new_string.replace("\r\n", "\n")
                         if old_norm not in content:
-                            results.append({"path": path, "action": action, "status": "error", "error": "old_string not found in file"})
+                            results.append(
+                                {
+                                    "path": path,
+                                    "action": action,
+                                    "status": "error",
+                                    "error": "old_string not found in file",
+                                }
+                            )
                             continue
                         count = content.count(old_norm)
                         if count > 1:
-                            results.append({"path": path, "action": action, "status": "error", "error": f"old_string found {count} times; provide more context"})
+                            results.append(
+                                {
+                                    "path": path,
+                                    "action": action,
+                                    "status": "error",
+                                    "error": f"old_string found {count} times; provide more context",
+                                }
+                            )
                             continue
                         new_content = content.replace(old_norm, new_norm, 1)
                     elif new_string is not None:
                         new_content = new_string.replace("\r\n", "\n")
                     else:
-                        results.append({"path": path, "action": action, "status": "error", "error": "new_string required for update"})
+                        results.append(
+                            {
+                                "path": path,
+                                "action": action,
+                                "status": "error",
+                                "error": "new_string required for update",
+                            }
+                        )
                         continue
-                    diff_parts.append(FileOps._make_patch_diff(path, content, new_content))
+                    diff_parts.append(
+                        FileOps._make_patch_diff(path, content, new_content)
+                    )
                     if line_ending == "\r\n":
                         new_content = new_content.replace("\n", "\r\n")
                     encoded = bom + new_content.encode(encoding)
                     FileOps._atomic_write(path, encoded)
-                    results.append({"path": path, "action": action, "status": "ok", "digest": FileOps._digest(encoded)})
+                    results.append(
+                        {
+                            "path": path,
+                            "action": action,
+                            "status": "ok",
+                            "digest": FileOps._digest(encoded),
+                        }
+                    )
                 elif action == "delete":
                     if not os.path.exists(path):
-                        results.append({"path": path, "action": action, "status": "error", "error": f"file not found: {path}"})
+                        results.append(
+                            {
+                                "path": path,
+                                "action": action,
+                                "status": "error",
+                                "error": f"file not found: {path}",
+                            }
+                        )
                         continue
                     if os.path.islink(path):
                         FileOps._assert_not_symlink(path)
@@ -866,10 +988,24 @@ class FileOps:
                     results.append({"path": path, "action": action, "status": "ok"})
                 elif action == "move":
                     if not move_path:
-                        results.append({"path": path, "action": action, "status": "error", "error": "move_path required for move"})
+                        results.append(
+                            {
+                                "path": path,
+                                "action": action,
+                                "status": "error",
+                                "error": "move_path required for move",
+                            }
+                        )
                         continue
                     if not os.path.exists(path):
-                        results.append({"path": path, "action": action, "status": "error", "error": f"file not found: {path}"})
+                        results.append(
+                            {
+                                "path": path,
+                                "action": action,
+                                "status": "error",
+                                "error": f"file not found: {path}",
+                            }
+                        )
                         continue
                     FileOps._assert_not_symlink(path)
                     FileOps._assert_not_symlink(move_path)
@@ -882,12 +1018,25 @@ class FileOps:
                     FileOps._atomic_write(move_path, raw)
                     os.unlink(path)
                     diff_parts.append(f"rename from {path}\nrename to {move_path}")
-                    results.append({"path": path, "action": action, "status": "ok", "move_path": move_path})
+                    results.append(
+                        {
+                            "path": path,
+                            "action": action,
+                            "status": "ok",
+                            "move_path": move_path,
+                        }
+                    )
             except Exception as exc:  # noqa: BLE001
-                results.append({"path": path, "action": action, "status": "error", "error": str(exc)})
+                results.append(
+                    {
+                        "path": path,
+                        "action": action,
+                        "status": "error",
+                        "error": str(exc),
+                    }
+                )
         combined = "\n".join(p for p in diff_parts if p)
         return ApplyPatchResult(results=results, diff=FileOps._cap_diff(combined))
-
 
     """Chunked binary transfer ops with offset/length, sha256, and allowlist checks."""
 
@@ -913,7 +1062,9 @@ class FileOps:
 
     @staticmethod
     @tool_metadata(tags={ToolTag.FILE_SYSTEM, ToolTag.READ_ONLY}, defer=True)  # type: ignore[misc]
-    def read_chunk(path: str, offset: int, length: int, **kwargs: Any) -> dict[str, Any]:
+    def read_chunk(
+        path: str, offset: int, length: int, **kwargs: Any
+    ) -> dict[str, Any]:
         """Read *length* bytes from *path* at *offset*; return base64 + sha256.
 
         Args:
@@ -921,7 +1072,9 @@ class FileOps:
             offset: Byte offset (>=0).
             length: Bytes to read (>0).
         """
-        FileOps._check_chunked_kwargs("read_chunk", {"path": path, "offset": offset, "length": length, **kwargs})
+        FileOps._check_chunked_kwargs(
+            "read_chunk", {"path": path, "offset": offset, "length": length, **kwargs}
+        )
         if offset < 0 or length <= 0:
             raise ValueError("offset must be >=0 and length must be >0")
         p = Path(path)
@@ -964,7 +1117,9 @@ class FileOps:
         enforcePolicy(path, operation="write")
         FileOps._check_chunked_kwargs("write_chunk", kw)
         try:
-            assertNotProtected(path if os.path.exists(path) else resolveDeepestExistingAncestor(path))
+            assertNotProtected(
+                path if os.path.exists(path) else resolveDeepestExistingAncestor(path)
+            )
         except PermissionError:
             raise
         except Exception:
@@ -991,11 +1146,18 @@ class FileOps:
                     f.write(data)
             else:
                 p.write_bytes(data)
-        return {"path": str(p), "offset": offset, "written": len(data), "sha256": FileOps._chunk_sha256(data)}
+        return {
+            "path": str(p),
+            "offset": offset,
+            "written": len(data),
+            "sha256": FileOps._chunk_sha256(data),
+        }
 
     @staticmethod
     @tool_metadata(tags={ToolTag.FILE_SYSTEM, ToolTag.DESTRUCTIVE}, defer=True)  # type: ignore[misc]
-    def copy(src: str, dst: str, overwrite: bool = False, **kwargs: Any) -> dict[str, Any]:
+    def copy(
+        src: str, dst: str, overwrite: bool = False, **kwargs: Any
+    ) -> dict[str, Any]:
         """Copy file *src* to *dst*.
 
         Args:
@@ -1005,9 +1167,13 @@ class FileOps:
         """
         enforcePolicy(dst, operation="copy")
         enforcePolicy(src, operation="read")
-        FileOps._check_chunked_kwargs("copy", {"src": src, "dst": dst, "overwrite": overwrite, **kwargs})
+        FileOps._check_chunked_kwargs(
+            "copy", {"src": src, "dst": dst, "overwrite": overwrite, **kwargs}
+        )
         try:
-            assertNotProtected(dst if os.path.exists(dst) else resolveDeepestExistingAncestor(dst))
+            assertNotProtected(
+                dst if os.path.exists(dst) else resolveDeepestExistingAncestor(dst)
+            )
         except PermissionError:
             raise
         except Exception:
@@ -1020,11 +1186,18 @@ class FileOps:
         if d.parent and str(d.parent) != ".":
             d.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(s, d)
-        return {"src": str(s), "dst": str(d), "size": d.stat().st_size, "sha256": FileOps._file_sha256(d)}
+        return {
+            "src": str(s),
+            "dst": str(d),
+            "size": d.stat().st_size,
+            "sha256": FileOps._file_sha256(d),
+        }
 
     @staticmethod
     @tool_metadata(tags={ToolTag.FILE_SYSTEM, ToolTag.DESTRUCTIVE}, defer=True)  # type: ignore[misc]
-    def move(src: str, dst: str, overwrite: bool = False, **kwargs: Any) -> dict[str, Any]:
+    def move(
+        src: str, dst: str, overwrite: bool = False, **kwargs: Any
+    ) -> dict[str, Any]:
         """Move *src* to *dst*.
 
         Args:
@@ -1034,9 +1207,13 @@ class FileOps:
         """
         enforcePolicy(dst, operation="move")
         enforcePolicy(src, operation="read")
-        FileOps._check_chunked_kwargs("move", {"src": src, "dst": dst, "overwrite": overwrite, **kwargs})
+        FileOps._check_chunked_kwargs(
+            "move", {"src": src, "dst": dst, "overwrite": overwrite, **kwargs}
+        )
         try:
-            assertNotProtected(dst if os.path.exists(dst) else resolveDeepestExistingAncestor(dst))
+            assertNotProtected(
+                dst if os.path.exists(dst) else resolveDeepestExistingAncestor(dst)
+            )
         except PermissionError:
             raise
         except Exception:
@@ -1068,7 +1245,9 @@ class FileOps:
             recursive: Allow deleting non-empty directories.
         """
         enforcePolicy(path, operation="delete")
-        FileOps._check_chunked_kwargs("delete", {"path": path, "recursive": recursive, **kwargs})
+        FileOps._check_chunked_kwargs(
+            "delete", {"path": path, "recursive": recursive, **kwargs}
+        )
         try:
             assertNotProtected(path)
         except PermissionError:

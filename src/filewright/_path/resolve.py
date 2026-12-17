@@ -47,4 +47,5 @@ def resolveDeepestExistingAncestor(path: str) -> str:
         return os.path.join(resolved_base, *tail)
     return resolved_base
 
+
 __all__ = ["resolveDeepestExistingAncestor"]

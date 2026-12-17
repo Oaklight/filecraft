@@ -12,7 +12,9 @@ def _canonical(p: str | Path) -> Path:
     return Path(p).expanduser().resolve(strict=False)
 
 
-def isProtectedPath(path: str | Path, allowed_roots: list[str | Path] | None = None) -> bool:
+def isProtectedPath(
+    path: str | Path, allowed_roots: list[str | Path] | None = None
+) -> bool:
     """Return True if *path* equals a protected location.
 
     Protected locations are:
@@ -43,7 +45,9 @@ def isProtectedPath(path: str | Path, allowed_roots: list[str | Path] | None = N
     return any(target == p for p in protected)
 
 
-def assertNotProtected(path: str | Path, allowed_roots: list[str | Path] | None = None) -> None:
+def assertNotProtected(
+    path: str | Path, allowed_roots: list[str | Path] | None = None
+) -> None:
     """Raise if *path* is protected.
 
     Args:
@@ -56,5 +60,6 @@ def assertNotProtected(path: str | Path, allowed_roots: list[str | Path] | None 
     """
     if isProtectedPath(path, allowed_roots=allowed_roots):
         raise PermissionError(f"Refusing to write/delete protected path: {path!r}")
+
 
 __all__ = ["isProtectedPath", "assertNotProtected"]

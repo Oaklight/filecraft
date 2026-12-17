@@ -22,13 +22,17 @@ _SENSITIVE_SUFFIXES = (
     "/etc/sudoers",
 )
 
+
 def _get_allowed_roots(explicit: list[str | Path] | None = None) -> list[Path] | None:
     if explicit is not None:
         return [Path(p).expanduser().resolve() for p in explicit]
     env = os.environ.get("FILEWRIGHT_ALLOWED_ROOTS", "").strip()
     if env:
-        return [Path(p).expanduser().resolve() for p in env.split(os.pathsep) if p.strip()]
+        return [
+            Path(p).expanduser().resolve() for p in env.split(os.pathsep) if p.strip()
+        ]
     return None
+
 
 def _is_within_roots(resolved: str, roots: list[Path]) -> bool:
     rp = Path(resolved)
@@ -40,6 +44,7 @@ def _is_within_roots(resolved: str, roots: list[Path]) -> bool:
             if rp == r:
                 return True
     return False
+
 
 def enforcePolicy(
     path: str | Path,
@@ -78,4 +83,6 @@ def enforcePolicy(
         low = resolved.lower()
         for suffix in _SENSITIVE_SUFFIXES:
             if low.endswith(suffix.lower()) or f"{suffix.lower()}/" in low:
-                raise PermissionError(f"Refusing {operation} of sensitive path: {path} -> {resolved}")
+                raise PermissionError(
+                    f"Refusing {operation} of sensitive path: {path} -> {resolved}"
+                )
