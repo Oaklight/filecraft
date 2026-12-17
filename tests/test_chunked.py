@@ -1,4 +1,4 @@
-"""Tests for chunked binary transfer via FileOps (and chunked shim)."""
+"""Tests for chunked binary transfer via FileOps front-end."""
 
 import base64
 import hashlib
@@ -8,10 +8,8 @@ from pathlib import Path
 import pytest
 
 from filewright import FileOps
-from filewright.chunked import ChunkedOps, chunk_sha256, file_sha256
 
-# Also verify FileOps front-end mirrors ChunkedOps
-assert FileOps is ChunkedOps  # shim re-exports same class
+# Chunked ops are now FileOps methods (single I/O front-end)
 
 
 def test_stat(tmp_path: Path) -> None:
@@ -80,7 +78,7 @@ def test_arg_whitelist(tmp_path: Path) -> None:
 def test_large_chunks_round_trip(tmp_path: Path) -> None:
     src = tmp_path / "big.bin"
     src.write_bytes(os.urandom(64 * 1024))
-    sha = file_sha256(src)
+    sha = FileOps._file_sha256(str(src))
     assert len(sha) == 64
     dst = tmp_path / "big_out.bin"
     chunk_size = 8192
@@ -88,7 +86,7 @@ def test_large_chunks_round_trip(tmp_path: Path) -> None:
     while offset < src.stat().st_size:
         ch = FileOps.read_chunk(str(src), offset=offset, length=chunk_size)
         decoded = base64.b64decode(ch["data_b64"])
-        assert chunk_sha256(decoded) == ch["sha256"]
+        assert FileOps._chunk_sha256(decoded) == ch["sha256"]
         FileOps.write_chunk(str(dst), offset=offset, data_b64=ch["data_b64"])
         offset += ch["length"]
-    assert file_sha256(dst) == sha
+    assert FileOps._file_sha256(str(dst)) == sha

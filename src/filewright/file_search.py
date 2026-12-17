@@ -36,7 +36,7 @@ except ImportError:  # standalone without toolregistry
         return _decorator
 
 
-from .gitignore import GitIgnoreFilter
+from filewright._path.ignore import GitIgnoreFilter
 
 try:
     from toolregistry.parameter_models import Doc

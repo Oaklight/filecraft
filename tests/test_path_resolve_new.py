@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 
-from filewright.path_resolve import resolveDeepestExistingAncestor
+from filewright._path.resolve import resolveDeepestExistingAncestor
 
 
 def test_existing_file_is_realpathed(tmp_path: Path) -> None:

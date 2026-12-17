@@ -20,13 +20,13 @@ from typing import Any, Literal, TypedDict
 
 # Guards/path-resolve are optional (not yet committed in all branches); fall back to no-op
 try:
-    from filewright.guards import assertNotProtected  # type: ignore[import-not-found]
+    from filewright._path.guards import assertNotProtected  # type: ignore[import-not-found]
 except ImportError:
     def assertNotProtected(_p: str, **_kw: object) -> None:  # type: ignore[no-redef]
         return
 
 try:
-    from filewright.path_resolve import resolveDeepestExistingAncestor  # type: ignore[import-not-found]
+    from filewright._path.resolve import resolveDeepestExistingAncestor  # type: ignore[import-not-found]
 except ImportError:
     import os as _os2
     def resolveDeepestExistingAncestor(p: str) -> str:  # type: ignore[no-redef]

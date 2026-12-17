@@ -14,6 +14,8 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from filewright.file_ops import FileOps  # denylist helpers
+
 from ._metadata import ToolTag, tool_metadata
 
 if TYPE_CHECKING:
@@ -71,90 +73,15 @@ class FileReader:
             IsADirectoryError: If the path is a directory.
             ValueError: If offset is less than 1.
         """
-        # Blocked devices: no I/O, pure string check.
-        _blocked = frozenset(
-            {
-                "/dev/zero",
-                "/dev/random",
-                "/dev/urandom",
-                "/dev/full",
-                "/dev/stdin",
-                "/dev/tty",
-                "/dev/console",
-                "/dev/stdout",
-                "/dev/stderr",
-                "/dev/fd/0",
-                "/dev/fd/1",
-                "/dev/fd/2",
-            }
-        )
-        if path in _blocked or (
-            path.startswith("/proc/") and path.endswith(("/fd/0", "/fd/1", "/fd/2"))
-        ):
+        if FileOps._is_blocked_device(path):
             raise ValueError(
                 f"Refusing to read blocked device file: {path}. This device would block or produce infinite output."
             )
-        # Binary extension guard: allowlist pdf/ipynb/image/svg; otherwise refuse.
-        _binary_exts = frozenset(
-            {
-                ".zip",
-                ".tar",
-                ".gz",
-                ".tgz",
-                ".bz2",
-                ".xz",
-                ".7z",
-                ".rar",
-                ".exe",
-                ".dll",
-                ".so",
-                ".dylib",
-                ".o",
-                ".a",
-                ".pyc",
-                ".pyo",
-                ".class",
-                ".jar",
-                ".war",
-                ".ear",
-                ".bin",
-                ".dat",
-                ".db",
-                ".sqlite",
-                ".sqlite3",
-                ".mp3",
-                ".mp4",
-                ".avi",
-                ".mov",
-                ".mkv",
-                ".flv",
-                ".wav",
-                ".ogg",
-                ".ico",
-                ".woff",
-                ".woff2",
-                ".ttf",
-                ".otf",
-                ".eot",
-            }
-        )
-        _allowlist = frozenset(
-            {
-                ".pdf",
-                ".ipynb",
-                ".png",
-                ".jpg",
-                ".jpeg",
-                ".gif",
-                ".webp",
-                ".svg",
-                ".svgz",
-            }
-        )
-        _ext = Path(path).suffix.lower()
-        if _ext and _ext not in _allowlist and _ext in _binary_exts:
+        if FileOps._is_binary_path(path):
+            ext = Path(path).suffix.lower()
             raise ValueError(
-                f"Refusing to read binary file: {path} ({_ext}). Use read_image/read_pdf/read_notebook for those formats."
+                f"Refusing to read binary file: {path} ({ext}). "
+                "Use FileReader.read_image / read_pdf / read_notebook for those formats."
             )
         p = Path(path)
         if not p.exists():

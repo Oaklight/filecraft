@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from filewright.guards import assertNotProtected, isProtectedPath
+from filewright._path.guards import assertNotProtected, isProtectedPath
 
 
 def test_protected_root_is_blocked() -> None:
