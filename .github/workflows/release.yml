@@ -36,6 +36,11 @@ jobs:
             exit 1
           fi
           if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            TAG_VER=$(git show "$TAG:src/filewright/__init__.py" 2>/dev/null | sed -n 's/^__version__ = "\(.*\)"/\1/p' || true)
+            if [ "$TAG_VER" != "$VERSION" ]; then
+              echo "::error::tag $TAG does not contain filewright $VERSION (found: ${TAG_VER:-missing})"
+              exit 1
+            fi
             echo "tag $TAG exists, back-release mode"
           else
             git config user.name "github-actions[bot]"
