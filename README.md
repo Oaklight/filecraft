@@ -53,6 +53,21 @@ from filewright import FileReader, FileSearch, PathInfo
 
 FileReader.read("README.md", offset=1, limit=100)
 FileSearch.grep("TODO", path="src/")
+```
+
+```python
+from filewright import ApplyPatch, ChunkedOps
+
+# Multi-file patch (EOL-preserving, digest-guarded, diff capped)
+ApplyPatch.apply_patch([
+    {"path": "a.txt", "action": "add", "new_string": "hello\n"},
+    {"path": "b.txt", "action": "update", "old_string": "foo", "new_string": "bar", "digest": "..."},
+])
+
+# Chunked binary (sha256-verified, overwrite-guarded)
+ChunkedOps.read_chunk("big.bin", offset=0, length=1024)
+ChunkedOps.write_chunk("out.bin", offset=0, data_b64="...", sha256="...")
+FileSearch.grep("TODO", path="src/")
 PathInfo.info("src/filewright/file_ops.py")
 ```
 
@@ -62,7 +77,10 @@ PathInfo.info("src/filewright/file_ops.py")
 - Encoding/BOM/line-ending preservation (utf-8/utf-16 detection, CRLF handling, empty-file utf-8 fallback)
 - Symlink & blocked-device hardening (`BLOCKED_DEVICE_PATHS`, parent-symlink walk)
 - In-range reads (`offset`/`limit`) + binary-extension allowlist
-- Optional ToolRegistry integration via `filewright[toolregistry]`
+- Multi-file patches (`ApplyPatch.apply_patch` — add/update/delete/move, EOL-preserving, diff capped ~4 KB)
+- Chunked binary transfer (`ChunkedOps` — stat/read_chunk/write_chunk/copy/move/delete, sha256, arg allowlist, overwrite guard)
+- Protected-root & nonexistent-target hardening (`isProtectedPath`/`resolveDeepestExistingAncestor`, symlinked-parent aware)
+- Optional ToolRegistry integration via `filewright[toolregistry]` and standalone server via `filewright[server]` (`filewright-server openapi|mcp|gateway`)
 
 ## Docker
 

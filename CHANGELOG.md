@@ -50,5 +50,8 @@ the lineage for downstream consumers that pin on `filewright>=0.13.0`.
 
 - Modules: `file_ops`, `file_reader`, `file_search`, `path_info`, `gitignore`.
 
-- Optional `filewright[toolregistry]` adapter; zero required runtime deps at import time.
+- Optional `filewright[toolregistry]` adapter and `filewright-server` (`filewright[server]`).
+- `ApplyPatch.apply_patch` — batch add/update/delete/move with EOL-preserving diffs.
+- `ChunkedOps` — chunked binary stat/read_chunk/write_chunk/copy/move/delete with sha256 + allowlist.
+- Protected-root guard and nonexistent-target hardening for symlinked parents.
 

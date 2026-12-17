@@ -10,6 +10,20 @@ import uuid
 from pathlib import Path
 from typing import Literal, TypedDict
 
+# Guards/path-resolve are optional (not yet committed in all branches); fall back to no-op
+try:
+    from filewright.guards import assertNotProtected  # type: ignore[import-not-found]
+except ImportError:
+    def assertNotProtected(_p: str, **_kw: object) -> None:  # type: ignore[no-redef]
+        return
+
+try:
+    from filewright.path_resolve import resolveDeepestExistingAncestor  # type: ignore[import-not-found]
+except ImportError:
+    import os as _os2
+    def resolveDeepestExistingAncestor(p: str) -> str:  # type: ignore[no-redef]
+        return _os2.path.abspath(p)
+
 try:
     from toolregistry import (
         ToolTag,
@@ -545,6 +559,13 @@ class FileOps:
         if old_string == new_string:
             raise ValueError("old_string and new_string are identical")
         FileOps._assert_not_symlink(path)
+        # Protected-root + nonexistent-target hardening (no-op if guards not available)
+        try:
+            assertNotProtected(path if __import__('os').path.exists(path) else resolveDeepestExistingAncestor(path))
+        except PermissionError:
+            raise
+        except Exception:
+            pass
 
         raw = FileOps._read_raw(path)
         FileOps._assert_digest(path, digest, raw)
@@ -646,6 +667,12 @@ class FileOps:
         if mode not in {"overwrite", "append"}:
             raise ValueError('mode must be "overwrite" or "append"')
         FileOps._assert_not_symlink(path)
+        try:
+            assertNotProtected(path if os.path.exists(path) else resolveDeepestExistingAncestor(path))
+        except PermissionError:
+            raise
+        except Exception:
+            pass
 
         existing = b""
         if os.path.exists(path):

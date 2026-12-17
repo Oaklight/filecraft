@@ -19,7 +19,15 @@ except ImportError:  # pragma: no cover - optional dep
     App = object  # type: ignore[assignment,misc]
     ToolTag = None  # type: ignore[assignment,misc]
 
-from filewright import FileOps, FileReader, FileSearch, PathInfo, __version__
+from filewright import (
+    ApplyPatch,
+    ChunkedOps,
+    FileOps,
+    FileReader,
+    FileSearch,
+    PathInfo,
+    __version__,
+)
 
 SERVER_NAME = "filewright"
 SERVER_DESCRIPTION = "Atomic file operations for LLM agents (standalone)"
@@ -42,6 +50,8 @@ def build_registry(**kwargs):
     registry.register(FileReader, namespace="reader")
     registry.register(FileSearch, namespace="fs")
     registry.register(PathInfo, namespace="fs")
+    registry.register(ApplyPatch, namespace="filewright")
+    registry.register(ChunkedOps, namespace="filewright")
     return registry
 
 
