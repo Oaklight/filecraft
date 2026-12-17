@@ -9,8 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Docker Compose stack with Caddy gateway gating OpenAPI, MCP streamable HTTP, and MCP SSE, plus admin-panel basic auth; `docker/Caddyfile`, `docker/.env.sample`, `docker/compose.dev.yaml`.
+- `filewright-server` accepts `--admin-port` on `openapi`, `mcp`, and `gateway` to enable the core admin panel.
+
 ### Changed
 
+- Docker image/docs/badge target `oaklight/filewright-server`.
 - See hub `toolregistry-hub` changelog for in-flight file-tool work (vendored from hub).
 
 
@@ -43,7 +49,7 @@ the lineage for downstream consumers that pin on `filewright>=0.13.0`.
 
 ### Added
 
-- Optional server layer (`filewright[server]`): `src/filewright/server.py` exposes FileOps/FileReader/FileSearch/PathInfo over OpenAPI/MCP via `toolregistry-server` with `filewright-server` CLI and `FilecraftApp`.
+- Optional server layer (`filewright[server]`): `src/filewright/server.py` exposes FileOps/FileReader/FileSearch/PathInfo over OpenAPI/MCP via `toolregistry-server` with `filewright-server` CLI and `FilewrightApp`.
 - Standalone `Dockerfile` now runs `filewright-server openapi` with the `[server]` extra.
 
 - Initial standalone release, split from `toolregistry-hub` v0.13.0.
